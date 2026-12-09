@@ -1,8 +1,9 @@
 name: test-eval-deploy
 
 on:
-  push:
-    branches: [main]
+  # push trigger removed in Dec 2026: the Google Cloud project is shut down, so evals and deploy cannot run
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 
 permissions:
