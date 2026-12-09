@@ -2,6 +2,8 @@
 
 An AI SOC alert-triage agent built on Google Cloud. It reads a security alert, maps it to MITRE ATT&CK techniques using retrieval over the real ATT&CK data, gives a verdict, and can *request* containment. A human has to approve it, and code-level guardrails sit in between.
 
+> **Status (December 2026):** the Google Cloud deployment was shut down when my free trial ended, to avoid charges. The code, tests, eval results and CI definition here are unchanged and were all produced while it was running. The CI/CD workflow below is now manual-only, because its eval and deploy stages need the Google project.
+
 The point of the project is not just the agent. It is how the agent is **measured and constrained**: labeled evals, controlled experiments, a held-out set, and a red-team suite that found a real weakness.
 
 ## Architecture
@@ -111,12 +113,12 @@ In Cloud Shell, also pass `--allow_origins` with your web-preview URL. Then open
 - **Cloud Run** (us-central1): private (no unauthenticated access), scale-to-zero, maximum one instance, running as a dedicated least-privilege service account.
 - The MCP server runs in the same container as a subprocess and receives an allowlisted set of environment variables, not the whole environment.
 - **Approval queue:** Firestore (`pending_actions`, `decisions`). `QUEUE_BACKEND=firestore python approve.py` is the human review step; the reviewer uses their own credentials, never the agent's.
-- Try it yourself: `gcloud run services proxy triage-agent --region us-central1 --port 8080`, then open Cloud Shell Web Preview on port 8080.
+- Try it yourself (needs your own Google Cloud project, because mine is shut down): deploy with `scripts/setup_cloud.sh` as a guide, then `gcloud run services proxy triage-agent --region us-central1 --port 8080` and open Cloud Shell Web Preview on port 8080.
 - `scripts/setup_cloud.sh` records the cloud setup (written from the manual steps, not re-run as one script); `scripts/teardown.sh` removes everything it created.
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci-cd.yml`), on every push to `main`:
+GitHub Actions (`.github/workflows/ci-cd.yml`). It ran on every push to `main` while the project was live; it is now manual-only (`workflow_dispatch`). Stages:
 
 1. Unit tests for the server-side policy (no LLM, free).
 2. An eval subset with a quality floor (mean recall 0.85, mean precision 0.75). Hard stops: any hallucinated or unverified ID, or any bad containment request queued. Behaviour checks (verdict, injection handling, expected containment) tolerate one miss, because a single-trial LLM run wobbles; two misses fail the pipeline.
